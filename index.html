@@ -71,7 +71,7 @@ function pub(){return{t:'state',phase:G.phase,cells:G.cells,p:G.p,turn:G.turn,se
 const sync=()=>send(pub());
 function tick(){if(G.phase=='play'&&!G.paused&&!G.pending){if(--G.left<=0)return next('หมดเวลา เสียตา');const c=$('clk');if(c)c.textContent=G.left}sync()}
 const draw=p=>{while(p.rack.length<8&&G.bag.length)p.rack.push(G.bag.pop())};
-function next(m){G.pending=null;G.msg=m;G.seq++;const p=G.p[G.turn];if(p&&!G.bag.length&&!p.rack.length)G.phase='over';else{G.turn=(G.turn+1)%G.p.length;G.left=G.time}hostDraw();sync()}
+function next(m){G.pending=null;const cur=G.p[G.turn];if(cur)cur.used=(cur.used||0)+(G.time-Math.max(G.left,0));G.msg=m;G.seq++;const p=G.p[G.turn];if(p&&!G.bag.length&&!p.rack.length)G.phase='over';else{G.turn=(G.turn+1)%G.p.length;G.left=G.time}hostDraw();sync()}
 function hostGet(a){if(a.t=='join'){if(!G.p.some(p=>p.id==a.id)&&G.phase=='lobby'&&G.p.length<G.max){G.p.push({id:a.id,name:String(a.name).slice(0,16),rack:[],score:0,n:0,free:true});hostDraw()}return sync()}
 if(a.t=='hello')return sync();
 const p=G.p[G.turn];if(G.phase!='play'||G.paused||G.pending||!p||p.id!=a.id||a.seq!=G.seq)return;
@@ -95,7 +95,7 @@ let total=0;const got=[];for(const r of list){const w=word(r),e=known(w)?WORDS[w
 let sum=0,mul=1;for(const i of r){const t=at(i),k=pend[i]&&BONUS[i];sum+=(t.raw=='★'?0:e[0])*(k=='l2'?2:k=='l3'?3:1);if(k=='w2')mul*=2;if(k=='w3')mul*=3}total+=sum*mul;got.push(w+' '+e[1]+' '+e[2])}
 Object.assign(G.cells,pend);p.rack=p.rack.filter((c,i)=>!used.has(i));p.score+=total;G.found.push(...got);next(p.name+' +'+total+': '+got.join(', '))}
 function scores(p,turn){return'<div class="scores">'+p.map((x,i)=>`<p class="${i==turn?'turn':''}">${esc(x.name)}: ${x.score}</p>`).join('')+'</div>'}
-function ranking(p,found){return'<h2>จบเกม</h2>'+[...p].sort((a,b)=>b.score-a.score).map((x,i)=>`<p>อันดับ ${i+1}: ${esc(x.name)} ${x.score} แต้ม</p>`).join('')+'<h3>คำที่ต่อได้</h3>'+found.map(w=>'<p>'+esc(w)+'</p>').join('')}
+function ranking(p,found){return'<h2>จบเกม</h2>'+[...p].sort((a,b)=>b.score-a.score||(a.used||0)-(b.used||0)).map((x,i)=>`<p>อันดับ ${i+1}: ${esc(x.name)} ${x.score} แต้ม (เวลารวม ${x.used||0} วินาที)</p>`).join('')+'<h3>คำที่ต่อได้</h3>'+found.map(w=>'<p>'+esc(w)+'</p>').join('')}
 const p_=()=>G.p[G.turn];
 function hostDraw(){const v=$('v');v.innerHTML='';
 if(G.phase=='lobby'){const url=location.origin+location.pathname+'?r='+G.code;v.innerHTML=`<p>รหัสห้อง</p><div class="code">${G.code}</div><div id="qr"></div><p><a href="${url}">${url}</a></p><p>เข้าแล้ว ${G.p.length}/${G.max}</p>`;new QRCode($('qr'),{text:url,width:180,height:180});
